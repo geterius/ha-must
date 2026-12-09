@@ -1,0 +1,319 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Инвертор MUST",
+        "description": "Последовательный порт адаптера RS-485. Сначала отключите другие интеграции, которые используют этот порт.",
+        "data": {
+          "port": "Порт",
+          "baudrate": "Скорость",
+          "device_id": "Адрес Modbus"
+        },
+        "data_description": {
+          "port": "Лучше стабильный путь, например /dev/serial/by-id/usb-FTDI_…"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Инвертор не ответил. Проверьте порт, скорость и адрес, и что порт не занят другой интеграцией."
+    },
+    "abort": {
+      "already_configured": "Этот инвертор уже настроен."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Опрос",
+        "data": {
+          "scan_interval": "Интервал живых данных, с",
+          "timeout": "Ожидание ответа, с",
+          "retries": "Повторов на запрос"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "work_state": {
+        "name": "Режим работы",
+        "state": {
+          "poweron": "Включение",
+          "selftest": "Самотест",
+          "offgrid": "От батареи",
+          "grid_tie": "От сети",
+          "bypass": "Байпас",
+          "stop": "Остановлен",
+          "grid_charging": "Заряд от сети"
+        }
+      },
+      "battery_voltage_inverter": {
+        "name": "Напряжение батареи (инвертор)"
+      },
+      "inverter_voltage": {
+        "name": "Напряжение инвертора"
+      },
+      "grid_voltage": {
+        "name": "Напряжение сети"
+      },
+      "bus_voltage": {
+        "name": "Напряжение шины"
+      },
+      "control_current": {
+        "name": "Управляющий ток"
+      },
+      "inverter_current": {
+        "name": "Ток инвертора"
+      },
+      "grid_current": {
+        "name": "Ток сети"
+      },
+      "load_current": {
+        "name": "Ток нагрузки"
+      },
+      "p_inverter": {
+        "name": "Мощность инвертора"
+      },
+      "p_grid": {
+        "name": "Мощность сети"
+      },
+      "p_load": {
+        "name": "Мощность нагрузки"
+      },
+      "load_percent": {
+        "name": "Загрузка"
+      },
+      "s_inverter": {
+        "name": "Полная мощность инвертора"
+      },
+      "s_grid": {
+        "name": "Полная мощность сети"
+      },
+      "s_load": {
+        "name": "Полная мощность нагрузки"
+      },
+      "inverter_frequency": {
+        "name": "Частота инвертора"
+      },
+      "grid_frequency": {
+        "name": "Частота сети"
+      },
+      "ac_radiator_temperature": {
+        "name": "Температура радиатора AC"
+      },
+      "transformer_temperature": {
+        "name": "Температура трансформатора"
+      },
+      "dc_radiator_temperature": {
+        "name": "Температура радиатора DC"
+      },
+      "battery_power": {
+        "name": "Мощность батареи"
+      },
+      "battery_current": {
+        "name": "Ток батареи"
+      },
+      "accumulated_charger_energy": {
+        "name": "Заряжено в батарею"
+      },
+      "accumulated_discharger_energy": {
+        "name": "Отдано батареей"
+      },
+      "accumulated_buy_energy": {
+        "name": "Получено из сети"
+      },
+      "accumulated_sell_energy": {
+        "name": "Отдано в сеть"
+      },
+      "accumulated_load_energy": {
+        "name": "Потреблено нагрузкой"
+      },
+      "accumulated_self_use_energy": {
+        "name": "Собственное потребление"
+      },
+      "accumulated_grid_charger_energy": {
+        "name": "Заряд от сети"
+      },
+      "error_message_inverter": {
+        "name": "Ошибки инвертора"
+      },
+      "warning_message_inverter": {
+        "name": "Предупреждения инвертора"
+      },
+      "charging_state": {
+        "name": "Фаза заряда",
+        "state": {
+          "stop": "Нет заряда",
+          "absorb": "Absorb",
+          "float": "Float",
+          "equalization": "Выравнивание"
+        }
+      },
+      "battery_voltage": {
+        "name": "Напряжение батареи"
+      },
+      "error_message_charger": {
+        "name": "Ошибки зарядного"
+      },
+      "warning_message_charger": {
+        "name": "Предупреждения зарядного"
+      },
+      "battery_high_voltage": {
+        "name": "Верхний порог батареи"
+      },
+      "battery_high_voltage_inverter": {
+        "name": "Верхний порог батареи (инвертор)"
+      },
+      "link_success_rate": {
+        "name": "Успешные запросы"
+      },
+      "link_failures": {
+        "name": "Ошибки связи"
+      },
+      "link_last_success": {
+        "name": "Последний удачный опрос"
+      }
+    },
+    "binary_sensor": {
+      "relay_inverter": {
+        "name": "Реле инвертора"
+      },
+      "relay_grid": {
+        "name": "Реле сети"
+      },
+      "relay_load": {
+        "name": "Реле нагрузки"
+      },
+      "relay_n_line": {
+        "name": "Реле нейтрали"
+      },
+      "relay_dc": {
+        "name": "Реле DC"
+      },
+      "relay_earth": {
+        "name": "Реле заземления"
+      },
+      "relay_battery": {
+        "name": "Реле батареи"
+      },
+      "link": {
+        "name": "Связь RS-485"
+      }
+    },
+    "number": {
+      "float_voltage": {
+        "name": "Напряжение Float"
+      },
+      "absorption_voltage": {
+        "name": "Напряжение Absorption"
+      },
+      "battery_low_voltage": {
+        "name": "Нижний порог батареи"
+      },
+      "max_charger_current": {
+        "name": "Макс. ток зарядного"
+      },
+      "battery_capacity_ah": {
+        "name": "Ёмкость батареи"
+      },
+      "output_voltage": {
+        "name": "Выходное напряжение"
+      },
+      "output_frequency": {
+        "name": "Выходная частота"
+      },
+      "max_discharger_current": {
+        "name": "Макс. ток разряда"
+      },
+      "battery_stop_discharging_voltage": {
+        "name": "Напряжение остановки разряда"
+      },
+      "battery_stop_charging_voltage": {
+        "name": "Напряжение остановки заряда"
+      },
+      "grid_max_charger_current": {
+        "name": "Макс. ток заряда от сети"
+      },
+      "battery_low_voltage_inverter": {
+        "name": "Нижний порог батареи (инвертор)"
+      },
+      "max_combine_charger_current": {
+        "name": "Макс. общий ток заряда"
+      }
+    },
+    "select": {
+      "battery_type": {
+        "name": "Тип батареи",
+        "state": {
+          "user_defined": "Пользовательский",
+          "lithium": "Литиевый",
+          "sealed_lead": "Свинцовый герметичный",
+          "agm": "AGM",
+          "gel": "Гелевый",
+          "flooded": "Залитый"
+        }
+      },
+      "energy_use_mode": {
+        "name": "Режим использования энергии",
+        "state": {
+          "sbu": "SBU",
+          "sub": "SUB",
+          "uti": "UTI (сначала сеть)",
+          "sol": "SOL"
+        }
+      },
+      "grid_protect_standard": {
+        "name": "Стандарт сети",
+        "state": {
+          "vde4105": "VDE4105",
+          "ups": "UPS",
+          "apl": "APL (бытовой)",
+          "gen": "Генератор"
+        }
+      },
+      "charger_source_priority": {
+        "name": "Приоритет источника заряда",
+        "state": {
+          "solar_first": "Сначала солнце",
+          "solar_and_utility": "Солнце и сеть",
+          "only_solar": "Только солнце"
+        }
+      }
+    },
+    "switch": {
+      "charger": {
+        "name": "Зарядное"
+      },
+      "offgrid_work": {
+        "name": "Работа без сети"
+      },
+      "power_saving_mode": {
+        "name": "Режим энергосбережения"
+      },
+      "overload_restart": {
+        "name": "Перезапуск после перегрузки"
+      },
+      "over_temperature_restart": {
+        "name": "Перезапуск после перегрева"
+      },
+      "overload_bypass": {
+        "name": "Байпас при перегрузке"
+      },
+      "auto_turn_page": {
+        "name": "Автолистание экрана"
+      },
+      "grid_buzz": {
+        "name": "Сигнал при пропадании сети"
+      },
+      "buzz": {
+        "name": "Звуковой сигнал"
+      },
+      "lcd_light": {
+        "name": "Подсветка экрана"
+      },
+      "record_fault": {
+        "name": "Запись аварий"
+      }
+    }
+  }
+}

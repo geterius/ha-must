@@ -1,0 +1,14 @@
+{
+  "domain": "must",
+  "name": "MUST PH18 Inverter",
+  "codeowners": ["@geterius"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/geterius/ha-must",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/geterius/ha-must/issues",
+  "loggers": ["pymodbus"],
+  "requirements": ["pymodbus>=3.10,<4", "pyserial>=3.5"],
+  "version": "0.1.0"
+}

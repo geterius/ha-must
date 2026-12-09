@@ -1,0 +1,319 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MUST inverter",
+        "description": "Serial port of the RS-485 adapter. Disable any other integration that uses this port first.",
+        "data": {
+          "port": "Serial port",
+          "baudrate": "Baud rate",
+          "device_id": "Modbus address"
+        },
+        "data_description": {
+          "port": "Better use a stable path, e.g. /dev/serial/by-id/usb-FTDI_…"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The inverter did not answer. Check the port, speed and address, and that no other integration holds the port."
+    },
+    "abort": {
+      "already_configured": "This inverter is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling",
+        "data": {
+          "scan_interval": "Live data interval, s",
+          "timeout": "Answer timeout, s",
+          "retries": "Retries per request"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "work_state": {
+        "name": "Work state",
+        "state": {
+          "poweron": "Power on",
+          "selftest": "Self-test",
+          "offgrid": "Off-grid (battery)",
+          "grid_tie": "Grid",
+          "bypass": "Bypass",
+          "stop": "Stopped",
+          "grid_charging": "Grid charging"
+        }
+      },
+      "battery_voltage_inverter": {
+        "name": "Battery voltage (inverter)"
+      },
+      "inverter_voltage": {
+        "name": "Inverter voltage"
+      },
+      "grid_voltage": {
+        "name": "Grid voltage"
+      },
+      "bus_voltage": {
+        "name": "Bus voltage"
+      },
+      "control_current": {
+        "name": "Control current"
+      },
+      "inverter_current": {
+        "name": "Inverter current"
+      },
+      "grid_current": {
+        "name": "Grid current"
+      },
+      "load_current": {
+        "name": "Load current"
+      },
+      "p_inverter": {
+        "name": "Inverter power"
+      },
+      "p_grid": {
+        "name": "Grid power"
+      },
+      "p_load": {
+        "name": "Load power"
+      },
+      "load_percent": {
+        "name": "Load"
+      },
+      "s_inverter": {
+        "name": "Inverter apparent power"
+      },
+      "s_grid": {
+        "name": "Grid apparent power"
+      },
+      "s_load": {
+        "name": "Load apparent power"
+      },
+      "inverter_frequency": {
+        "name": "Inverter frequency"
+      },
+      "grid_frequency": {
+        "name": "Grid frequency"
+      },
+      "ac_radiator_temperature": {
+        "name": "AC radiator temperature"
+      },
+      "transformer_temperature": {
+        "name": "Transformer temperature"
+      },
+      "dc_radiator_temperature": {
+        "name": "DC radiator temperature"
+      },
+      "battery_power": {
+        "name": "Battery power"
+      },
+      "battery_current": {
+        "name": "Battery current"
+      },
+      "accumulated_charger_energy": {
+        "name": "Charged energy"
+      },
+      "accumulated_discharger_energy": {
+        "name": "Discharged energy"
+      },
+      "accumulated_buy_energy": {
+        "name": "Energy from grid"
+      },
+      "accumulated_sell_energy": {
+        "name": "Energy to grid"
+      },
+      "accumulated_load_energy": {
+        "name": "Load energy"
+      },
+      "accumulated_self_use_energy": {
+        "name": "Self-use energy"
+      },
+      "accumulated_grid_charger_energy": {
+        "name": "Grid charging energy"
+      },
+      "error_message_inverter": {
+        "name": "Inverter errors"
+      },
+      "warning_message_inverter": {
+        "name": "Inverter warnings"
+      },
+      "charging_state": {
+        "name": "Charging state",
+        "state": {
+          "stop": "Not charging",
+          "absorb": "Absorb",
+          "float": "Float",
+          "equalization": "Equalization"
+        }
+      },
+      "battery_voltage": {
+        "name": "Battery voltage"
+      },
+      "error_message_charger": {
+        "name": "Charger errors"
+      },
+      "warning_message_charger": {
+        "name": "Charger warnings"
+      },
+      "battery_high_voltage": {
+        "name": "Battery high voltage"
+      },
+      "battery_high_voltage_inverter": {
+        "name": "Battery high voltage (inverter)"
+      },
+      "link_success_rate": {
+        "name": "Link success rate"
+      },
+      "link_failures": {
+        "name": "Link failures"
+      },
+      "link_last_success": {
+        "name": "Last successful read"
+      }
+    },
+    "binary_sensor": {
+      "relay_inverter": {
+        "name": "Inverter relay"
+      },
+      "relay_grid": {
+        "name": "Grid relay"
+      },
+      "relay_load": {
+        "name": "Load relay"
+      },
+      "relay_n_line": {
+        "name": "N line relay"
+      },
+      "relay_dc": {
+        "name": "DC relay"
+      },
+      "relay_earth": {
+        "name": "Earth relay"
+      },
+      "relay_battery": {
+        "name": "Battery relay"
+      },
+      "link": {
+        "name": "RS-485 link"
+      }
+    },
+    "number": {
+      "float_voltage": {
+        "name": "Float voltage"
+      },
+      "absorption_voltage": {
+        "name": "Absorption voltage"
+      },
+      "battery_low_voltage": {
+        "name": "Battery low voltage"
+      },
+      "max_charger_current": {
+        "name": "Max charger current"
+      },
+      "battery_capacity_ah": {
+        "name": "Battery capacity"
+      },
+      "output_voltage": {
+        "name": "Output voltage"
+      },
+      "output_frequency": {
+        "name": "Output frequency"
+      },
+      "max_discharger_current": {
+        "name": "Max discharge current"
+      },
+      "battery_stop_discharging_voltage": {
+        "name": "Stop discharging voltage"
+      },
+      "battery_stop_charging_voltage": {
+        "name": "Stop charging voltage"
+      },
+      "grid_max_charger_current": {
+        "name": "Max grid charging current"
+      },
+      "battery_low_voltage_inverter": {
+        "name": "Battery low voltage (inverter)"
+      },
+      "max_combine_charger_current": {
+        "name": "Max combined charging current"
+      }
+    },
+    "select": {
+      "battery_type": {
+        "name": "Battery type",
+        "state": {
+          "user_defined": "User defined",
+          "lithium": "Lithium",
+          "sealed_lead": "Sealed lead",
+          "agm": "AGM",
+          "gel": "Gel",
+          "flooded": "Flooded"
+        }
+      },
+      "energy_use_mode": {
+        "name": "Energy use mode",
+        "state": {
+          "sbu": "SBU",
+          "sub": "SUB",
+          "uti": "UTI (grid first)",
+          "sol": "SOL"
+        }
+      },
+      "grid_protect_standard": {
+        "name": "Grid standard",
+        "state": {
+          "vde4105": "VDE4105",
+          "ups": "UPS",
+          "apl": "APL (appliance)",
+          "gen": "Generator"
+        }
+      },
+      "charger_source_priority": {
+        "name": "Charger source priority",
+        "state": {
+          "solar_first": "Solar first",
+          "solar_and_utility": "Solar and grid",
+          "only_solar": "Solar only"
+        }
+      }
+    },
+    "switch": {
+      "charger": {
+        "name": "Charger"
+      },
+      "offgrid_work": {
+        "name": "Off-grid output"
+      },
+      "power_saving_mode": {
+        "name": "Power saving (search) mode"
+      },
+      "overload_restart": {
+        "name": "Restart after overload"
+      },
+      "over_temperature_restart": {
+        "name": "Restart after overheating"
+      },
+      "overload_bypass": {
+        "name": "Bypass on overload"
+      },
+      "auto_turn_page": {
+        "name": "Auto page turn"
+      },
+      "grid_buzz": {
+        "name": "Beep on grid loss"
+      },
+      "buzz": {
+        "name": "Buzzer"
+      },
+      "lcd_light": {
+        "name": "LCD backlight"
+      },
+      "record_fault": {
+        "name": "Record faults"
+      }
+    }
+  }
+}
