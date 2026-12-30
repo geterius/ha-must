@@ -2,17 +2,28 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import MustClient, MustLinkError
-from .const import CHARGER_EVERY, DOMAIN, SETTINGS_EVERY, STALE_AFTER
-from .registers import CHARGER, CHARGER_SETTINGS, INFO, INVERTER_SETTINGS, LIVE, Block, decode_block
+from .const import CHARGER_EVERY, DOMAIN, SETTINGS_EVERY, STALE_AFTER, VERIFY_ATTEMPTS, VERIFY_DELAY
+from .registers import (
+    CHARGER,
+    CHARGER_SETTINGS,
+    INFO,
+    INVERTER_SETTINGS,
+    LIVE,
+    Block,
+    decode_block,
+    encode_setting,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +51,7 @@ class MustCoordinator(DataUpdateCoordinator[dict]):
         self._tick = 0
         self._values: dict = {}
         self._block_ok: dict[str, float] = {}  # block key -> time of last good read
+        self._write_lock = asyncio.Lock()
         self._started = time.monotonic()
 
     @property
@@ -83,6 +95,57 @@ class MustCoordinator(DataUpdateCoordinator[dict]):
             raise UpdateFailed(f"no answer from the inverter for over {STALE_AFTER} s")
 
         return dict(self._values)
+
+    async def async_write_setting(self, key: str, value: float) -> None:
+        """Write one setting and make sure the inverter really took it."""
+        try:
+            fld, _ = encode_setting(key, value)
+        except ValueError as err:
+            raise ServiceValidationError(f"Недопустимое значение: {err}") from err
+        value = round(value, 1)
+
+        async with self._write_lock:
+            # Fresh value first: no writing over a bad link, no needless wear
+            # of the inverter's memory when nothing changes.
+            if not await self._read(fld.block):
+                raise HomeAssistantError("Инвертор не отвечает, значение не записывалось")
+            before = self._values.get(key)
+            if before == value:
+                self._publish()
+                return
+
+            write_error: MustLinkError | None = None
+            try:
+                await self.client.write_setting(key, value)
+            except MustLinkError as err:
+                # The answer may be lost although the value was taken: read it back.
+                write_error = err
+                _LOGGER.warning("Запись %s = %s: %s", key, value, err)
+
+            verified = False
+            for _ in range(VERIFY_ATTEMPTS):
+                await asyncio.sleep(VERIFY_DELAY)
+                if await self._read(fld.block):
+                    verified = True
+                    if self._values.get(key) == value:
+                        break
+            self._publish()
+
+        if not verified:
+            raise HomeAssistantError(
+                f"Значение {value} отправлено, но проверить его не удалось: инвертор не отвечает. "
+                "Проверьте настройку на дисплее"
+            )
+        actual = self._values.get(key)
+        if actual != value:
+            reason = f" ({write_error})" if write_error else ""
+            raise HomeAssistantError(f"Инвертор не принял значение {value}: сейчас {actual}{reason}")
+        _LOGGER.info("%s: %s -> %s, проверено", key, before, value)
+
+    def _publish(self) -> None:
+        """Show the values just read without touching the polling schedule."""
+        self.data = dict(self._values)
+        self.async_update_listeners()
 
     def block_fresh(self, block: Block, max_age: float) -> bool:
         ok = self._block_ok.get(block.key)
