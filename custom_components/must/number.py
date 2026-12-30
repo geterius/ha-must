@@ -1,4 +1,4 @@
-"""Numeric settings of the MUST inverter (24 V). Read-only until stage 4."""
+"""Numeric settings of the MUST inverter (24 V). Only those in WRITABLE can be changed."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import MustCoordinator
 from .entity import MustEntity
+from .registers import WRITABLE
 
 V, A, HZ = UnitOfElectricPotential.VOLT, UnitOfElectricCurrent.AMPERE, UnitOfFrequency.HERTZ
 
@@ -42,7 +43,7 @@ VOLT, AMP = NumberDeviceClass.VOLTAGE, NumberDeviceClass.CURRENT
 
 # Ranges for 24 V models (the protocol lists 48 V ranges; 24 V = half).
 NUMBERS: tuple[NumberEntityDescription, ...] = (
-    _n("float_voltage", V, VOLT, 24.0, 29.2, 0.1),
+    _n("float_voltage", V, VOLT, WRITABLE["float_voltage"].minimum, WRITABLE["float_voltage"].maximum, 0.1),
     _n("absorption_voltage", V, VOLT, 24.0, 29.2, 0.1),
     _n("battery_low_voltage", V, VOLT, 17.0, 22.0, 0.1),
     _n("max_charger_current", A, AMP, 0, 80, 1),
@@ -57,7 +58,7 @@ NUMBERS: tuple[NumberEntityDescription, ...] = (
     _n("max_combine_charger_current", A, AMP, 1, 140, 1),
 )
 
-READ_ONLY = "Запись настроек появится на этапе 4"
+READ_ONLY = "Эту настройку пока можно менять только на дисплее инвертора"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -74,4 +75,7 @@ class MustNumber(MustEntity, NumberEntity):
         return self._value
 
     async def async_set_native_value(self, value: float) -> None:
-        raise HomeAssistantError(READ_ONLY)
+        key = self.entity_description.key
+        if key not in WRITABLE:
+            raise HomeAssistantError(READ_ONLY)
+        await self.coordinator.async_write_setting(key, value)

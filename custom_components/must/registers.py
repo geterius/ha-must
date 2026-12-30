@@ -329,6 +329,34 @@ def decode_block(block: Block, regs: list[int]) -> dict:
     return out
 
 
+@dataclass(frozen=True)
+class Writable:
+    """A setting that may be written, with its safe range in real units."""
+
+    key: str
+    minimum: float
+    maximum: float
+
+
+# The only settings the integration may write. Add them one by one.
+WRITABLE: dict[str, Writable] = {
+    # 24 V LiFePO4, 8 cells: 3.31-3.56 V per cell
+    "float_voltage": Writable("float_voltage", 26.5, 28.5),
+}
+FIELD_BY_KEY: dict[str, Field] = {fld.key: fld for fld in FIELDS}
+
+
+def encode_setting(key: str, value: float) -> tuple[Field, int]:
+    """Return the field and its raw register value. Raises ValueError if not allowed."""
+    limits = WRITABLE.get(key)
+    if limits is None:
+        raise ValueError(f"{key} is read-only")
+    if not limits.minimum <= value <= limits.maximum:
+        raise ValueError(f"{key}: {value} is outside {limits.minimum}-{limits.maximum}")
+    fld = FIELD_BY_KEY[key]
+    return fld, round(value / fld.scale) & 0xFFFF
+
+
 def encode_bit(current: int, bit: int, on: bool, invert: bool = False) -> int:
     """Return a register value with one bit changed (used by writes later)."""
     set_bit = on != invert

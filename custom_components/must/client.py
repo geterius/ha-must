@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pymodbus.client import AsyncModbusSerialClient
 from pymodbus.exceptions import ModbusException
 
-from .registers import FORBIDDEN, Block
+from .registers import FORBIDDEN, Block, encode_setting
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,6 +109,25 @@ class MustClient:
         self.stats.record(True)
         return registers
 
-    async def write_register(self, address: int, value: int) -> None:
-        """Write one holding register. Not used until stage 4 (writes)."""
-        raise NotImplementedError("writing is not enabled yet")
+    async def write_setting(self, key: str, value: float) -> None:
+        """Write one allowed setting (function 06). Raises ValueError or MustLinkError.
+
+        The address and the range come from the WRITABLE table, so nothing
+        outside it can reach the inverter.
+        """
+        fld, raw = encode_setting(key, value)
+
+        async with self._lock:
+            try:
+                if not await self.connect():
+                    raise MustLinkError("serial port is not open")
+                response = await self._client.write_register(fld.address, raw, device_id=self._device_id)
+                if response.isError():
+                    raise MustLinkError(f"inverter answered with an error: {response}")
+            except (ModbusException, MustLinkError, OSError) as err:
+                self.stats.record(False)
+                raise MustLinkError(f"write {key} ({fld.address}): {err}") from err
+            finally:
+                await asyncio.sleep(INTER_REQUEST_DELAY)
+
+        self.stats.record(True)

@@ -21,5 +21,9 @@ DEFAULT_RETRIES = 3
 CHARGER_EVERY = 3  # ~30 s
 SETTINGS_EVERY = 30  # ~5 min
 
+# After a write the setting is read back, up to this many times.
+VERIFY_ATTEMPTS = 3
+VERIFY_DELAY = 1.0  # seconds before each read-back
+
 # Entities turn unavailable only after the live block has failed this long.
 STALE_AFTER = 60  # seconds

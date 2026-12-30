@@ -1,17 +1,20 @@
 """Set-up, entities and read-only behaviour, with a fake inverter."""
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from pymodbus.exceptions import ModbusIOException
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.must import registers as r
 from custom_components.must.client import MustLinkError
 from custom_components.must.const import DOMAIN
 
+FLOAT = "number.must_float_voltage"
 MODEL = (ord("P") << 8) | ord("H")
 FAKE = {
     20000: MODEL,
@@ -40,11 +43,26 @@ FAKE = {
 class FakeInverter:
     def __init__(self):
         self.down = False
+        self.regs = dict(FAKE)
+        self.writes = []
+        self.ignore_writes = False  # inverter confirms but keeps the old value
+        self.lose_answer = False  # inverter takes the value, the answer is lost
+        self.down_after_write = False
 
     async def read_block(self, block):
         if self.down:
             raise MustLinkError("timeout")
-        return [FAKE.get(block.start + i, 0) for i in range(block.count)]
+        return [self.regs.get(block.start + i, 0) for i in range(block.count)]
+
+    async def write_register(self, address, value, *, device_id):
+        self.writes.append((address, value, device_id))
+        if not self.ignore_writes:
+            self.regs[address] = value
+        if self.down_after_write:
+            self.down = True
+        if self.lose_answer:
+            raise ModbusIOException("no response")
+        return SimpleNamespace(isError=lambda: False)
 
 
 @pytest.fixture
@@ -53,6 +71,9 @@ def inverter():
     with (
         patch("custom_components.must.client.MustClient.read_block", side_effect=fake.read_block),
         patch("custom_components.must.client.MustClient.close"),
+        patch("custom_components.must.client.MustClient.connect", return_value=True),
+        patch("pymodbus.client.AsyncModbusSerialClient.write_register", side_effect=fake.write_register),
+        patch("custom_components.must.coordinator.VERIFY_DELAY", 0),
     ):
         yield fake
 
@@ -92,10 +113,101 @@ async def test_writes_refused(hass: HomeAssistant, inverter):
     await _setup(hass)
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(
-            "number", "set_value", {"entity_id": "number.must_float_voltage", "value": 28.5}, blocking=True
+            "number", "set_value", {"entity_id": "number.must_absorption_voltage", "value": 28.0}, blocking=True
+        )
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "select", "select_option", {"entity_id": "select.must_energy_use_mode", "option": "sbu"}, blocking=True
         )
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.must_buzz"}, blocking=True)
+    assert inverter.writes == []
+
+
+async def _set_float(hass: HomeAssistant, value: float) -> None:
+    await hass.services.async_call("number", "set_value", {"entity_id": FLOAT, "value": value}, blocking=True)
+
+
+@pytest.mark.parametrize(("value", "raw"), [(26.5, 265), (27.4, 274), (27.6, 276), (28.5, 285)])
+async def test_float_written_and_verified(hass: HomeAssistant, inverter, value, raw):
+    await _setup(hass)
+    await _set_float(hass, value)
+    assert inverter.writes == [(10103, raw, 4)]
+    assert hass.states.get(FLOAT).state == str(value)
+
+
+async def test_float_every_step_is_exact(hass: HomeAssistant, inverter):
+    await _setup(hass)
+    for raw in range(265, 286):
+        await _set_float(hass, raw / 10)
+        assert hass.states.get(FLOAT).state == str(raw / 10)
+        assert inverter.regs[10103] == raw
+
+
+@pytest.mark.parametrize("value", [24.0, 26.4, 28.6, 29.2, 275])
+async def test_float_out_of_range(hass: HomeAssistant, inverter, value):
+    entry = await _setup(hass)
+    with pytest.raises(ServiceValidationError):
+        await _set_float(hass, value)
+    # and past the entity: the lower layers refuse too
+    with pytest.raises(ServiceValidationError):
+        await entry.runtime_data.async_write_setting("float_voltage", value)
+    with pytest.raises(ValueError):
+        await entry.runtime_data.client.write_setting("float_voltage", value)
+    assert inverter.writes == []
+
+
+async def test_only_float_is_writable(hass: HomeAssistant, inverter):
+    entry = await _setup(hass)
+    assert set(r.WRITABLE) == {"float_voltage"}
+    for fld in r.FIELDS:
+        if fld.key != "float_voltage":
+            with pytest.raises(ValueError):
+                await entry.runtime_data.client.write_setting(fld.key, 27)
+    assert inverter.writes == []
+
+
+async def test_same_value_not_written(hass: HomeAssistant, inverter):
+    await _setup(hass)
+    await _set_float(hass, 27.2)
+    assert inverter.writes == []
+
+
+async def test_value_changed_on_display_is_noticed(hass: HomeAssistant, inverter):
+    await _setup(hass)
+    inverter.regs[10103] = 275  # changed on the display, HA still shows 27.2
+    await _set_float(hass, 27.2)
+    assert inverter.writes == [(10103, 272, 4)]
+
+
+async def test_inverter_ignores_write(hass: HomeAssistant, inverter):
+    await _setup(hass)
+    inverter.ignore_writes = True
+    with pytest.raises(HomeAssistantError, match="не принял"):
+        await _set_float(hass, 27.5)
+    assert hass.states.get(FLOAT).state == "27.2"
+
+
+async def test_lost_answer_but_value_taken(hass: HomeAssistant, inverter):
+    await _setup(hass)
+    inverter.lose_answer = True
+    await _set_float(hass, 27.5)
+    assert hass.states.get(FLOAT).state == "27.5"
+
+
+async def test_no_link_nothing_written(hass: HomeAssistant, inverter):
+    await _setup(hass)
+    inverter.down = True
+    with pytest.raises(HomeAssistantError, match="не записывалось"):
+        await _set_float(hass, 27.5)
+    assert inverter.writes == []
+
+
+async def test_link_lost_after_write(hass: HomeAssistant, inverter):
+    await _setup(hass)
+    inverter.down_after_write = True
+    with pytest.raises(HomeAssistantError, match="проверить"):
+        await _set_float(hass, 27.5)
 
 
 async def test_short_outage_keeps_values(hass: HomeAssistant, inverter):
